@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRefreshOnFocus, useRefreshOnRemoteSession } from "@/hooks/useOnline";
 import {
   markNoticesSeenAsync,
   noticeKindLabel,
@@ -17,27 +18,25 @@ export function NoticeTray() {
   const [unread, setUnread] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  async function reload() {
+  const reload = useCallback(async () => {
     await refreshRemoteNotices();
     setItems(readVisibleNotices().slice(0, 8));
     setUnread(unreadVisibleCount());
-  }
+  }, []);
 
   useEffect(() => {
     void reload();
-    function onFocus() {
-      void reload();
-    }
     function onNotices() {
       void reload();
     }
-    window.addEventListener("focus", onFocus);
     window.addEventListener("zunela-notices", onNotices);
     return () => {
-      window.removeEventListener("focus", onFocus);
       window.removeEventListener("zunela-notices", onNotices);
     };
-  }, []);
+  }, [reload]);
+
+  useRefreshOnRemoteSession(reload);
+  useRefreshOnFocus(reload);
 
   useEffect(() => {
     if (!open) {

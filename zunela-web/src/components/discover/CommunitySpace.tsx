@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DiscoverChrome } from "@/components/discover/DiscoverChrome";
-import { offlineWriteMessage, useOnline } from "@/hooks/useOnline";
+import {
+  offlineWriteMessage,
+  useOnline,
+  useRefreshOnFocus,
+  useRefreshOnRemoteSession,
+} from "@/hooks/useOnline";
 import { APPEAL_KINDS, submitAppealAsync, type AppealKind } from "@/lib/appeals";
 import { readActivePlan } from "@/lib/account";
 import { blockedAttachment, readDailyMessageLimit } from "@/lib/admin";
@@ -96,7 +101,8 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
   const [dailyLimit, setDailyLimit] = useState(20);
   const [dailyRemaining, setDailyRemaining] = useState(20);
 
-  async function reload(communityId: string) {
+  const reload = useCallback(async () => {
+    const communityId = id;
     await refreshRemoteCommunityCache();
     if (remoteIdentityAvailable()) {
       const me = await remoteAuthUserId();
@@ -154,11 +160,14 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
     setManageError("");
     document.title = `${found.title} — ZUNELA`;
     setReady(true);
-  }
+  }, [id]);
 
   useEffect(() => {
-    void reload(id);
-  }, [id]);
+    void reload();
+  }, [reload]);
+
+  useRefreshOnRemoteSession(reload);
+  useRefreshOnFocus(reload);
 
   async function toggleJoin() {
     if (!entry) {
@@ -188,7 +197,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
       recordNotice("comunidad", `Entraste a «${entry.title}».`, `join-${entry.id}`);
     }
     setManageError("");
-    await reload(entry.id);
+    await reload();
   }
 
   async function publishPost() {
@@ -213,7 +222,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
     recordNotice("comunidad", `Publicaste en «${entry.title}».`, `post-${entry.id}`);
     setDraftPost("");
     setPostError("");
-    await reload(entry.id);
+    await reload();
   }
 
   async function sendMessage() {
@@ -244,7 +253,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
     setDraftMessage("");
     setMessageError("");
     await refreshRemoteMessageState();
-    await reload(entry.id);
+    await reload();
     setDailyRemaining(Math.max(0, limit - outboundTodayCount(authorName)));
   }
 
@@ -261,7 +270,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
       setManageError(reason);
       return;
     }
-    await reload(entry.id);
+    await reload();
   }
 
   async function invite() {
@@ -279,7 +288,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
     }
     setInviteError("");
     setInviteId("");
-    await reload(entry.id);
+    await reload();
   }
 
   async function reportPost(postId: string) {
@@ -379,7 +388,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
                 setManageError(reason);
                 return;
               }
-              await reload(entry.id);
+              await reload();
             })();
           }}
           onRejectRequest={(requestId) => {
@@ -396,7 +405,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
                 setManageError(reason);
                 return;
               }
-              await reload(entry.id);
+              await reload();
             })();
           }}
           onSetRole={(personId, role) => {
@@ -413,7 +422,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
                 setManageError(reason);
                 return;
               }
-              await reload(entry.id);
+              await reload();
             })();
           }}
         />

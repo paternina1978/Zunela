@@ -2,9 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { JourneySteps } from "@/components/journey/JourneySteps";
-import { offlineWriteMessage, useHashScroll, useOnline } from "@/hooks/useOnline";
+import {
+  offlineWriteMessage,
+  useHashScroll,
+  useOnline,
+  useRefreshOnFocus,
+  useRefreshOnRemoteSession,
+} from "@/hooks/useOnline";
 import { readActivePlan } from "@/lib/account";
 import { readAccess } from "@/lib/access";
 import { backendModeLabel } from "@/lib/backend-mode";
@@ -150,7 +156,7 @@ export function AdminBoard() {
   const [memberships, setMemberships] = useState<MembershipRow[]>([]);
   const [roleError, setRoleError] = useState("");
 
-  async function reload() {
+  const reload = useCallback(async () => {
     await refreshRemoteRole();
     await refreshRemoteAdminParams();
     await refreshRemoteProductEvents();
@@ -244,11 +250,14 @@ export function AdminBoard() {
     }
     setRoleError("");
     setReady(true);
-  }
+  }, []);
 
   useEffect(() => {
     void reload();
-  }, []);
+  }, [reload]);
+
+  useRefreshOnRemoteSession(reload);
+  useRefreshOnFocus(reload);
 
   function guardWrite() {
     if (online) {

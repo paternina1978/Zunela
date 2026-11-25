@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DiscoverChrome } from "@/components/discover/DiscoverChrome";
-import { offlineWriteMessage, useOnline } from "@/hooks/useOnline";
+import {
+  offlineWriteMessage,
+  useOnline,
+  useRefreshOnFocus,
+  useRefreshOnRemoteSession,
+} from "@/hooks/useOnline";
 import { EMPTY_AFFINITY, readAffinity } from "@/lib/affinity";
 import {
   findCatalogEntry,
@@ -61,7 +66,8 @@ export function OpportunityDetail({ id }: OpportunityDetailProps) {
   const [bridgeBlocked, setBridgeBlocked] = useState(false);
   const [bridgeError, setBridgeError] = useState("");
 
-  async function reload() {
+  const reload = useCallback(async () => {
+    await refreshRemoteMatchCache();
     await refreshRemoteOpportunityCache();
     const own = findOwnOpportunity(id);
     const stored = own ?? (await findStoredOpportunityAsync(id));
@@ -110,14 +116,14 @@ export function OpportunityDetail({ id }: OpportunityDetailProps) {
     setError("");
     document.title = `${found.title} — ZUNELA`;
     setReady(true);
-  }
+  }, [id]);
 
   useEffect(() => {
-    void (async () => {
-      await refreshRemoteMatchCache();
-      await reload();
-    })();
-  }, [id]);
+    void reload();
+  }, [reload]);
+
+  useRefreshOnRemoteSession(reload);
+  useRefreshOnFocus(reload);
 
   function chooseRole(nextRole: string) {
     setRole(role === nextRole ? "" : nextRole);
