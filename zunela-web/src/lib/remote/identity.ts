@@ -48,15 +48,23 @@ export async function remoteLogin(email: string, password: string): Promise<stri
   if (!client) {
     return "El backend remoto no está configurado.";
   }
-  const { error } = await client.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
-    password,
-  });
-  return error ? mapAuthError(error.message) : null;
+  try {
+    const { error } = await client.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    return error ? mapAuthError(error.message) : null;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return mapAuthError(message || "Failed to fetch");
+  }
 }
 
 function mapAuthError(message: string) {
   const lower = message.toLowerCase();
+  if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("fetch")) {
+    return "No se pudo contactar Supabase (Failed to fetch). Revisa si el proyecto Zunela está activo (no pausado), tu red/VPN, y que la URL sea https://lseadxgeffktdnqgknhd.supabase.co.";
+  }
   if (lower.includes("invalid login") || lower.includes("invalid credentials")) {
     return "Correo o contraseña incorrectos. Usa la cuenta creada cuando Persistencia ya decía Supabase (las del navegador local no sirven).";
   }
