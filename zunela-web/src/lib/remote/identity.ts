@@ -52,7 +52,21 @@ export async function remoteLogin(email: string, password: string): Promise<stri
     email: email.trim().toLowerCase(),
     password,
   });
-  return error ? error.message : null;
+  return error ? mapAuthError(error.message) : null;
+}
+
+function mapAuthError(message: string) {
+  const lower = message.toLowerCase();
+  if (lower.includes("invalid login") || lower.includes("invalid credentials")) {
+    return "Correo o contraseña incorrectos. Usa la cuenta creada cuando Persistencia ya decía Supabase (las del navegador local no sirven).";
+  }
+  if (lower.includes("email not confirmed")) {
+    return "Debes confirmar el correo antes de entrar. En Supabase Auth puedes desactivar «Confirm email» para el piloto.";
+  }
+  if (lower.includes("too many requests")) {
+    return "Demasiados intentos. Espera un minuto e inténtalo de nuevo.";
+  }
+  return message;
 }
 
 export type RemoteOAuthProvider = "google" | "apple" | "github" | "facebook" | "azure";
