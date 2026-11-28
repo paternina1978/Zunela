@@ -24,7 +24,7 @@ Las migraciones `001`–`019` se aplican solas al arrancar. Studio: `http://127.
 - [x] Stack local listo (`npx supabase start`).
 - [x] Proyecto cloud **Zunela** (`lseadxgeffktdnqgknhd`) + SQL `001`–`018`.
 - [x] Aplicar `019` y `020` en cloud (SQL Editor) — verificado.
-- [ ] Aplicar `021` en cloud (SQL Editor): `migrations/021_security_harden_profiles_chat_contact.sql`.
+- [x] Aplicar `021` en cloud (SQL Editor) — verificado.
 - [x] Auth email + Site URL / Redirect = dominio Railway.
 - [x] Railway online + env vars.
 - [x] Primera cuenta cloud → bootstrap admin.

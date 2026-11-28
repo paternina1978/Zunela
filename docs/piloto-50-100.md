@@ -104,7 +104,7 @@ Authentication → URL Configuration:
 
 - [x] SQL `001`–`018` en cloud Zunela
 - [x] SQL `019` + `020` en cloud (chat accepted + `list_discover_profiles`) — verificado en SQL Editor
-- [ ] SQL `021` en cloud (privacidad perfiles, anti-fuga chat, contacto con match, rate avisos) — pegar `migrations/021_security_harden_profiles_chat_contact.sql`
+- [x] SQL `021` en cloud (privacidad perfiles, anti-fuga chat, contacto con match, rate avisos) — verificado en SQL Editor
 - [x] Repo en GitHub (`paternina1978/Zunela`)
 - [x] Railway online: `https://zunela-production.up.railway.app` (Dockerfile)
 - [x] Auth redirects con `https://` (Site URL + `/auth/callback`)
