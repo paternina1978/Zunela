@@ -59,13 +59,13 @@ En el mismo servicio → **Variables** → **Add variable** (o Raw Editor) y peg
 
 ```env
 NEXT_PUBLIC_ZUNELA_BACKEND=supabase
-NEXT_PUBLIC_SUPABASE_URL=https://lseadxgeffktdnqgknhd.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_wAgYL-cVGSj0wr3aNBEf7Q_r7-jQAv9
+NEXT_PUBLIC_SUPABASE_URL=https://TU-REF.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_…   # publishable/anon del dashboard; nunca service_role
 ```
 
-(Si rotas la key en Supabase, actualiza solo la tercera.)
+(Usa la URL y la publishable key del proyecto Zunela en Supabase → Settings → API. Si rotas la key, Redeploy en Railway.)
 
-**Importante:** `NEXT_PUBLIC_*` se incrustan en el **build** Docker (`ARG`/`ENV` en el `Dockerfile`). Tras crear o cambiar estas variables hay que **Redeploy** (nuevo build). Si en Mi cuenta dice «faltan URL o anon key — sigue local», el build no recibió la URL/key.
+**Importante:** `NEXT_PUBLIC_*` se incrustan en el **build** Docker (`ARG`/`ENV` en el `Dockerfile`). El build **falla** si falta `BACKEND=supabase` o URL/key. Tras crear o cambiar variables hay que **Redeploy**. Si en Mi cuenta aparece el aviso rojo de persistencia, el build no recibió las variables.
 
 ### 2.5 Generar dominio y desplegar
 
@@ -96,7 +96,7 @@ Authentication → URL Configuration:
 2. `railway login`
 3. `cd C:\AppsIsaac\Zunela\zunela-web`
 4. `railway init` → crea proyecto/servicio
-5. `railway variables set NEXT_PUBLIC_ZUNELA_BACKEND=supabase NEXT_PUBLIC_SUPABASE_URL=https://lseadxgeffktdnqgknhd.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...`
+5. `railway variables set NEXT_PUBLIC_ZUNELA_BACKEND=supabase NEXT_PUBLIC_SUPABASE_URL=https://TU-REF.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_…`
 6. `railway up`  
    Luego genera el dominio en el dashboard (§2.5).
 

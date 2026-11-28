@@ -3,11 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { JourneySteps } from "@/components/journey/JourneySteps";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
-import { offlineWriteMessage, useHashScroll, useOnline } from "@/hooks/useOnline";
-import { backendModeLabel } from "@/lib/backend-mode";
+import {
+  offlineWriteMessage,
+  useHashScroll,
+  useOnline,
+  useVisiblePoll,
+} from "@/hooks/useOnline";
+import { backendMisconfigHint, backendModeLabel } from "@/lib/backend-mode";
 import {
   DEFAULT_ACCOUNT,
   currentPlanLimits,
@@ -98,7 +103,7 @@ export function AccountBoard() {
   const [adminConfirm, setAdminConfirm] = useState(false);
   const [offlineHint, setOfflineHint] = useState("");
 
-  async function loadNotices() {
+  const loadNotices = useCallback(async () => {
     await refreshRemoteNotices();
     // Solo local: no inventar avisos de personas demo del catálogo en Supabase.
     if (!remoteIdentityAvailable()) {
@@ -114,7 +119,7 @@ export function AccountBoard() {
     setNotices(visible);
     setHiddenNotices(hiddenNoticeCount());
     setUnreadNotices(unreadVisibleCount());
-  }
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -135,7 +140,7 @@ export function AccountBoard() {
       await loadNotices();
       setReady(true);
     })();
-  }, []);
+  }, [loadNotices]);
 
   useEffect(() => {
     function onRole() {
@@ -155,7 +160,9 @@ export function AccountBoard() {
       window.removeEventListener("zunela-notices", onNotices);
       window.removeEventListener("focus", onNotices);
     };
-  }, []);
+  }, [loadNotices]);
+
+  useVisiblePoll(loadNotices, 20_000);
 
   function guardWrite() {
     if (online) {
@@ -187,7 +194,7 @@ export function AccountBoard() {
     }
     saveAccount(next);
     setAccount(next);
-    loadNotices();
+    void loadNotices();
   }
 
   function setVisibility(field: keyof ProfileDraft["visibility"], value: FieldVisibility) {
@@ -394,6 +401,11 @@ export function AccountBoard() {
             ? ". Las cuentas viven en Supabase (Auth + profiles)."
             : ". Las cuentas viven solo en este navegador (localStorage). No aparecen en el SQL de Supabase."}
         </p>
+        {backendMisconfigHint() ? (
+          <p className="mt-3 rounded-2xl border border-danger/35 bg-[#fdf2f0] px-4 py-3 text-sm leading-6 text-danger" role="alert">
+            {backendMisconfigHint()}
+          </p>
+        ) : null}
         {!online || offlineHint ? (
           <p className="mt-3 text-sm leading-6 text-muted">{offlineHint || offlineWriteMessage()}</p>
         ) : null}
@@ -428,7 +440,8 @@ export function AccountBoard() {
           <h2 className="font-display text-2xl text-navy">Notificaciones</h2>
           <p className="mt-2 text-sm leading-6 text-muted">
             Un aviso dice que hubo actividad. No incluye correo, teléfono ni el texto del mensaje.
-            Si apagas un tipo, esos avisos se guardan pero no se muestran aquí.
+            Las preferencias filtran la bandeja de Cuenta y el botón Avisos del recorrido. Si apagas
+            un tipo, esos avisos se guardan pero no se muestran.
           </p>
           <div className="mt-4 space-y-2">
             <Toggle
@@ -460,6 +473,15 @@ export function AccountBoard() {
             <button
               type="button"
               onClick={() => {
+                void loadNotices();
+              }}
+              className="h-10 rounded-xl border border-teal bg-white px-3 text-xs font-semibold text-teal"
+            >
+              Actualizar ahora
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 void (async () => {
                   await markNoticesSeenAsync();
                   await loadNotices();
@@ -483,6 +505,9 @@ export function AccountBoard() {
               Vaciar avisos
             </button>
           </div>
+          <p className="mt-2 text-xs leading-5 text-muted">
+            La lista se actualiza sola mientras esta pestaña esté abierta.
+          </p>
           {hiddenNotices > 0 ? (
             <p className="mt-3 text-xs leading-5 text-muted">
               {hiddenNotices === 1

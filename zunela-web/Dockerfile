@@ -16,7 +16,15 @@ ENV NEXT_PUBLIC_ZUNELA_BACKEND=$NEXT_PUBLIC_ZUNELA_BACKEND
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-RUN npm run build \
+RUN if [ "$NEXT_PUBLIC_ZUNELA_BACKEND" != "supabase" ]; then \
+      echo "ERROR: production Docker build requires NEXT_PUBLIC_ZUNELA_BACKEND=supabase" >&2; \
+      exit 1; \
+    fi \
+  && if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then \
+      echo "ERROR: production Docker build requires NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY" >&2; \
+      exit 1; \
+    fi \
+  && npm run build \
   && test -f .next/standalone/server.js \
   && test -d .next/static
 

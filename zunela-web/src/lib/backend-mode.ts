@@ -17,6 +17,14 @@ export function isRemoteBackendEnabled() {
   return Boolean(url && key);
 }
 
+/** Build/deploy de producción mal configurado (no debe usarse con cuentas reales). */
+export function isProductionBackendMisconfigured() {
+  if (process.env.NODE_ENV !== "production") {
+    return false;
+  }
+  return !isRemoteBackendEnabled();
+}
+
 export function backendModeLabel() {
   if (isRemoteBackendEnabled()) {
     return "Supabase (identidad compartida)";
@@ -25,4 +33,14 @@ export function backendModeLabel() {
     return "Supabase pedido, pero faltan URL o anon key — sigue local";
   }
   return "Local (este navegador)";
+}
+
+export function backendMisconfigHint() {
+  if (!isProductionBackendMisconfigured()) {
+    return "";
+  }
+  if (readBackendMode() === "supabase") {
+    return "Esta build pide Supabase pero no recibió URL o anon key. Redeploy en Railway con las tres variables NEXT_PUBLIC_*.";
+  }
+  return "Esta build está en modo local. En producción debe ser NEXT_PUBLIC_ZUNELA_BACKEND=supabase con URL y anon key.";
 }
