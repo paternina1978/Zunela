@@ -162,6 +162,26 @@ export async function getRemotePerson(id: string): Promise<CatalogEntry | null> 
   if (!session) {
     return null;
   }
+  const rpc = await client.rpc("get_discover_profile", { target: id });
+  if (!rpc.error && Array.isArray(rpc.data) && rpc.data[0]) {
+    const row = rpc.data[0] as DiscoverProfileRow;
+    if (row.suspended === true) {
+      personCache.delete(id);
+      return null;
+    }
+    const affinity: AffinityRow = {
+      user_id: row.id,
+      interests: row.interests,
+      goals: row.goals,
+      offers: row.offers,
+      modality: row.modality,
+      reach: row.reach,
+      availability: row.availability,
+    };
+    return remember(toCatalogEntry(row, affinity));
+  }
+
+  // Fallback (pre-021): select propio o columnas públicas si RLS aún lo permite.
   const { data: profile, error } = await client
     .from("profiles")
     .select(PROFILE_LIST_COLUMNS)

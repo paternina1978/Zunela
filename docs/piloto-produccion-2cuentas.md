@@ -9,6 +9,7 @@ Usá **dos navegadores** o uno normal + uno privado (cada uno = una cuenta).
 0. En Supabase SQL Editor (si aún no), en este orden:
    - `supabase/migrations/019_private_messages_accepted.sql` (chat solo con conexión aceptada)
    - `supabase/migrations/020_list_discover_profiles.sql` (personas remotas en Descubrir)
+   - `supabase/migrations/021_security_harden_profiles_chat_contact.sql` (privacidad + anti-fuga + contacto con match)
    - O pegar `supabase/apply-all.sql` en un proyecto vacío.
 1. Cuenta **A**: crear cuenta → perfil (ciudad + profesión) → intereses.
 2. En A → **Cuenta** → **Soy el primer administrador** (solo la primera vez, si aún no hay admin).

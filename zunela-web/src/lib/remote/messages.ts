@@ -108,6 +108,9 @@ export async function sendRemotePrivateMessage(
     return null;
   }
   const text = error.message.toLowerCase();
+  if (text.includes("contact not allowed")) {
+    return "No se envió: el correo, teléfono, enlaces o redes no se comparten en el chat.";
+  }
   if (text.includes("row-level security") || text.includes("policy")) {
     return "No se pudo enviar (permisos). Confirma que la conexión está aceptada y la migración 019 en Supabase.";
   }

@@ -163,7 +163,13 @@ export async function sendRemoteCommunityMessage(
     author_name: authorName,
     body: body.trim(),
   });
-  return error ? error.message : null;
+  if (!error) {
+    return null;
+  }
+  if (error.message.toLowerCase().includes("contact not allowed")) {
+    return "No se envió: el correo, teléfono, enlaces o redes no se comparten en la comunidad.";
+  }
+  return error.message;
 }
 
 export async function countRemoteCommunitySentToday(): Promise<number> {

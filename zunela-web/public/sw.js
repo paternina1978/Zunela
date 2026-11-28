@@ -1,4 +1,4 @@
-const CACHE = "zunela-shell-v4";
+const CACHE = "zunela-shell-v5";
 const PRECACHE = [
   "/offline.html",
   "/logo-zunela.png",
@@ -75,15 +75,9 @@ async function networkFirstAsset(request) {
 
 async function networkFirstNavigation(request) {
   try {
-    const response = await fetch(request, { cache: "no-cache" });
-    const cache = await caches.open(CACHE);
-    cache.put(request, response.clone());
-    return response;
+    // No cachear HTML de navegación (evita restos de sesión en dispositivo compartido).
+    return await fetch(request, { cache: "no-cache" });
   } catch {
-    const cached = await caches.match(request);
-    if (cached) {
-      return cached;
-    }
     const offline = await caches.match("/offline.html");
     return offline || Response.error();
   }

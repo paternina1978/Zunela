@@ -97,16 +97,19 @@ export async function grantRemoteContact(
   if (!email || !email.includes("@")) {
     return "Se necesita un correo de sesión para compartir contacto.";
   }
-  const { error } = await client.from("contact_consents").upsert(
-    {
-      granter_id: user.id,
-      grantee_id: personId,
-      contact_email: email,
-      contact_phone: contactPhone.trim(),
-    },
-    { onConflict: "granter_id,grantee_id" },
-  );
+  const { error } = await client.rpc("grant_contact_consent", {
+    p_grantee: personId,
+    p_email: email,
+    p_phone: contactPhone.trim(),
+  });
   if (error) {
+    const text = error.message.toLowerCase();
+    if (text.includes("connection required")) {
+      return "Solo puedes compartir contacto con una conexión aceptada.";
+    }
+    if (text.includes("invalid email")) {
+      return "Se necesita un correo de sesión para compartir contacto.";
+    }
     return error.message;
   }
   await fetchRemoteContactState(personId);
