@@ -103,7 +103,7 @@ Authentication → URL Configuration:
 ## 4. Criterios antes de ampliar a 50+
 
 - [x] SQL `001`–`018` en cloud Zunela
-- [ ] SQL `019` + `020` en cloud (chat accepted + `list_discover_profiles`) — ver `supabase/README.md`
+- [x] SQL `019` + `020` en cloud (chat accepted + `list_discover_profiles`) — verificado en SQL Editor
 - [x] Repo en GitHub (`paternina1978/Zunela`)
 - [x] Railway online: `https://zunela-production.up.railway.app` (Dockerfile)
 - [x] Auth redirects con `https://` (Site URL + `/auth/callback`)
