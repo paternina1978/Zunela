@@ -12,7 +12,7 @@ import {
 import { APPEAL_KINDS, submitAppealAsync, type AppealKind } from "@/lib/appeals";
 import { readActivePlan } from "@/lib/account";
 import { blockedAttachment, readDailyMessageLimit } from "@/lib/admin";
-import { blockPerson, readBlockedIds } from "@/lib/matches";
+import { activeConnectionIds, blockPerson, readBlockedIds } from "@/lib/matches";
 import { recordNotice } from "@/lib/notices";
 import { recordProductEvent } from "@/lib/product-events";
 import { EMPTY_AFFINITY, readAffinity } from "@/lib/affinity";
@@ -945,9 +945,12 @@ function InvitationList({
   onInvite: () => void;
 }) {
   const blocked = new Set(readBlockedIds());
+  const connected = new Set(activeConnectionIds());
   const people = [...listedCatalog(), ...listCachedRemotePeople()]
     .filter((entry) => entry.kind === "persona" && !blocked.has(entry.id))
     .filter((entry, index, all) => all.findIndex((row) => row.id === entry.id) === index);
+  const connectedPeople = people.filter((person) => connected.has(person.id));
+  const inviteOptions = connectedPeople.length > 0 ? connectedPeople : people;
   const invited = invitedIds
     .map((personId) => people.find((person) => person.id === personId) ?? peekRemotePerson(personId))
     .filter((person): person is CatalogEntry => Boolean(person && person.kind === "persona"));
@@ -955,8 +958,18 @@ function InvitationList({
     <section className="mt-8">
       <h2 className="text-sm font-semibold text-navy">Invitaciones</h2>
       <p className="mt-1 text-sm leading-6 text-muted">
-        Invitas por el nombre público. El correo no se envía ni se muestra.
+        Invitas por el nombre público. El correo no se envía ni se muestra. Prioriza personas con
+        conexión aceptada.
       </p>
+      {connectedPeople.length === 0 ? (
+        <p className="mt-3 rounded-2xl border border-gold/35 bg-cream-deep px-4 py-3 text-sm leading-6 text-muted">
+          Aún no tienes conexiones aceptadas. Conéctate primero en{" "}
+          <Link href="/matches" className="font-semibold text-teal hover:text-teal-deep">
+            Conexiones
+          </Link>{" "}
+          y vuelve a invitar.
+        </p>
+      ) : null}
       {invited.length > 0 ? (
         <ul className="mt-3 space-y-2">
           {invited.map((person) => (
@@ -976,10 +989,13 @@ function InvitationList({
           onChange={(event) => onInviteId(event.target.value)}
           className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm font-normal outline-none focus:border-teal"
         >
-          <option value="">Elige a alguien del catálogo</option>
-          {people.map((person) => (
+          <option value="">
+            {inviteOptions.length === 0 ? "No hay personas para invitar" : "Elige a alguien"}
+          </option>
+          {inviteOptions.map((person) => (
             <option key={person.id} value={person.id}>
               {person.title} · {person.city}
+              {connected.has(person.id) ? " · conectada" : ""}
             </option>
           ))}
         </select>

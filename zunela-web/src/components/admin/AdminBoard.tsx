@@ -782,7 +782,13 @@ export function AdminBoard() {
             </p>
           ) : null}
           {reports.length === 0 ? (
-            <p className="mt-4 text-sm leading-6 text-muted">No hay reportes pendientes.</p>
+            <div className="mt-4 rounded-2xl border border-line bg-cream-deep px-4 py-4 text-sm leading-6 text-muted">
+              <p>No hay reportes pendientes.</p>
+              <p className="mt-2">
+                Para probar el flujo: en un chat o comunidad pulsa <span className="font-semibold text-navy">Reportar</span>.
+                Aquí aparece sin el texto denunciado. Márcalo revisado a mano — no hay sanción automática (A08/A09).
+              </p>
+            </div>
           ) : (
             <ul className="mt-4 space-y-2">
               {reports.map((report) => (

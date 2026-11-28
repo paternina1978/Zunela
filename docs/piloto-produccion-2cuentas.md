@@ -29,7 +29,14 @@ No hay invitación por correo entre personas. Cada cuenta se registra sola; lueg
 
 1. Cualquier cuenta → Descubrir → **Crear una comunidad**.
 2. **Pública** (Gratis, con cupo): sale en Descubrir y cualquiera se une.
-3. **Privada / por invitación**: requieren prueba Premium en Cuenta; **no** salen en el listado público. En la ficha de la comunidad (acceso invitación) podés invitar a personas ya conectadas.
+3. **Privada / por invitación**: requieren prueba Premium en Cuenta; **no** salen en el listado público. En la ficha (acceso invitación) invitá a personas **ya conectadas** (si no hay conexiones, el aviso te manda a Conexiones).
+4. Cuenta B: entra / acepta invitación → publica o escribe en el chat de la comunidad (mismo cupo diario que el chat privado).
+
+## Reportes (moderación humana)
+
+1. En Mensajes o chat de comunidad → **Reportar**.
+2. Con la cuenta admin/moderador → **Admin** → sección Reportes → **Marcar revisado**.
+3. No hay sanción automática.
 
 ## Si algo falla
 

@@ -8,12 +8,13 @@ Requiere Docker Desktop. Desde la raíz del repo:
 
 ```powershell
 npx supabase start
+npx supabase migration up
 cd zunela-web
-.\scripts\write-env-local.ps1 -Url "http://127.0.0.1:54321" -AnonKey "<ANON_KEY de supabase start>"
+.\scripts\use-local-supabase.ps1
 npm run dev -- -p 3001
 ```
 
-Las migraciones `001`–`019` se aplican solas al arrancar. Studio: `http://127.0.0.1:54323`. Correos de Auth: Mailpit `http://127.0.0.1:54324`.
+Las migraciones nuevas se aplican con `migration up` si el volumen Docker ya existía. Studio: `http://127.0.0.1:54323`. Correos: Mailpit `http://127.0.0.1:54324`. Para volver a cloud: `write-env-local.ps1` con URL/key del proyecto Zunela.
 
 ## Checklist de setup (cloud u local)
 
