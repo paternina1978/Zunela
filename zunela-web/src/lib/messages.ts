@@ -36,6 +36,12 @@ export type PrivateMessage = {
 
 let remoteSentToday = 0;
 const remoteThreadCache = new Map<string, PrivateMessage[]>();
+let remoteThreadError: string | null = null;
+
+/** Último error de lectura remota del hilo (null si OK). */
+export function readRemoteThreadError() {
+  return remoteThreadError;
+}
 
 const SEEDS: Record<string, string> = {
   "valentina-ruiz":
@@ -71,21 +77,26 @@ export async function refreshRemoteMessageState(personId?: string) {
   if (!remoteIdentityAvailable()) {
     remoteSentToday = 0;
     remoteThreadCache.clear();
+    remoteThreadError = null;
     return;
   }
   remoteSentToday = await countRemoteSentToday();
   await refreshRemoteCommunitySentToday();
   if (personId && isRemotePersonId(personId)) {
-    remoteThreadCache.set(personId, await fetchRemoteThread(personId));
+    const result = await fetchRemoteThread(personId);
+    remoteThreadError = result.error;
+    remoteThreadCache.set(personId, result.messages);
   }
 }
 
 export async function readThreadAsync(personId: string) {
   if (remoteIdentityAvailable() && isRemotePersonId(personId)) {
-    const thread = await fetchRemoteThread(personId);
-    remoteThreadCache.set(personId, thread);
-    return thread;
+    const result = await fetchRemoteThread(personId);
+    remoteThreadError = result.error;
+    remoteThreadCache.set(personId, result.messages);
+    return result.messages;
   }
+  remoteThreadError = null;
   return readThread(personId);
 }
 

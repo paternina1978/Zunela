@@ -39,6 +39,7 @@ export function PublicPerson({ id }: PublicPersonProps) {
   const [selected, setSelected] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [incoming, setIncoming] = useState(false);
   const [interestError, setInterestError] = useState("");
 
   useEffect(() => {
@@ -60,8 +61,14 @@ export function PublicPerson({ id }: PublicPersonProps) {
         return;
       }
 
+      const book = readMatchBook();
       setBlocked(!isSelfPersonId(id) && readBlockedIds().includes(found.id));
-      setConnected(isSelfPersonId(id) || readMatchBook().accepted.includes(found.id));
+      setConnected(isSelfPersonId(id) || book.accepted.includes(found.id));
+      setIncoming(
+        !isSelfPersonId(id) &&
+          book.incoming.includes(found.id) &&
+          !book.accepted.includes(found.id),
+      );
       setEntry(scoreCatalog(found, affinity, profile?.city ?? ""));
       setSelected(readSentInterest().personas.includes(found.id));
       document.title = isSelfPersonId(id)
@@ -166,6 +173,7 @@ export function PublicPerson({ id }: PublicPersonProps) {
             entry={entry}
             selected={selected}
             connected={connected}
+            incoming={incoming}
             isSelf={isSelfPersonId(id)}
             online={online}
             onToggle={toggleInterest}
@@ -181,6 +189,7 @@ function ProfileView({
   entry,
   selected,
   connected,
+  incoming,
   isSelf,
   online,
   onToggle,
@@ -188,6 +197,7 @@ function ProfileView({
   entry: ScoredEntry;
   selected: boolean;
   connected: boolean;
+  incoming: boolean;
   isSelf: boolean;
   online: boolean;
   onToggle: () => void;
@@ -270,26 +280,78 @@ function ProfileView({
           </div>
         ) : (
           <>
-            <button
-              type="button"
-              aria-pressed={selected}
-              onClick={onToggle}
-              disabled={!online}
-              className={`mt-6 h-12 w-full rounded-xl text-sm font-semibold disabled:opacity-50 ${
-                selected
-                  ? "border border-teal bg-white text-teal"
-                  : "bg-teal text-white hover:bg-teal-deep"
-              }`}
-            >
-              {selected ? "Retirar interés" : "Me interesa"}
-            </button>
-            {!online ? <p className="mt-2 text-center text-xs leading-5 text-muted">{offlineWriteMessage()}</p> : null}
-            {selected ? (
-              <p className="mt-3 text-center text-sm leading-6 text-teal-deep">
-                Interés enviado. La conversación se abre solo si {entry.title.split(" ")[0]} también
-                acepta.
-              </p>
-            ) : null}
+            {connected ? (
+              <div className="mt-6 space-y-3 rounded-2xl border border-teal/30 bg-cream-deep px-4 py-4">
+                <p className="text-sm font-semibold text-navy">Ya están conectados</p>
+                <p className="text-sm leading-6 text-muted">
+                  Pueden escribirse en Mensajes. El correo y el teléfono siguen ocultos hasta que
+                  ambos autoricen el contacto.
+                </p>
+                <Link
+                  href={`/mensajes/${entry.id}`}
+                  className="flex h-11 w-full items-center justify-center rounded-xl bg-teal text-sm font-semibold text-white hover:bg-teal-deep"
+                >
+                  Ir al chat
+                </Link>
+                <Link
+                  href="/matches"
+                  className="flex h-11 w-full items-center justify-center rounded-xl border border-teal bg-white text-sm font-semibold text-teal"
+                >
+                  Ver en Conexiones
+                </Link>
+              </div>
+            ) : incoming ? (
+              <div className="mt-6 space-y-3 rounded-2xl border border-gold/40 bg-cream-deep px-4 py-4">
+                <p className="text-sm font-semibold text-navy">
+                  {entry.title.split(" ")[0]} te envió interés
+                </p>
+                <p className="text-sm leading-6 text-muted">
+                  Acepta o rechaza en Conexiones. El chat no se abre solo.
+                </p>
+                <Link
+                  href="/matches"
+                  className="flex h-11 w-full items-center justify-center rounded-xl bg-teal text-sm font-semibold text-white hover:bg-teal-deep"
+                >
+                  Revisar en Conexiones
+                </Link>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={onToggle}
+                  disabled={!online}
+                  className={`mt-6 h-12 w-full rounded-xl text-sm font-semibold disabled:opacity-50 ${
+                    selected
+                      ? "border border-teal bg-white text-teal"
+                      : "bg-teal text-white hover:bg-teal-deep"
+                  }`}
+                >
+                  {selected ? "Retirar interés" : "Me interesa"}
+                </button>
+                {!online ? (
+                  <p className="mt-2 text-center text-xs leading-5 text-muted">
+                    {offlineWriteMessage()}
+                  </p>
+                ) : null}
+                {selected ? (
+                  <div className="mt-3 space-y-2 rounded-2xl border border-teal/25 bg-cream-deep px-4 py-3 text-center">
+                    <p className="text-sm font-semibold text-navy">Interés enviado</p>
+                    <p className="text-sm leading-6 text-muted">
+                      Esperando que {entry.title.split(" ")[0]} acepte. Revisa el estado en
+                      Conexiones → Enviadas. El chat se abre solo tras la aceptación.
+                    </p>
+                    <Link
+                      href="/matches"
+                      className="inline-flex h-10 items-center justify-center rounded-xl border border-teal bg-white px-4 text-sm font-semibold text-teal"
+                    >
+                      Ir a Conexiones
+                    </Link>
+                  </div>
+                ) : null}
+              </>
+            )}
           </>
         )}
       </article>

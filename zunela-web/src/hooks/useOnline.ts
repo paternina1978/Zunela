@@ -81,3 +81,56 @@ export function useRefreshOnFocus(reload: () => void | Promise<void>, enabled = 
     };
   }, [reload, enabled]);
 }
+
+/**
+ * Polling suave solo con la pestaña visible (piloto sin Realtime).
+ * Default 20s: mensajes, conexiones y avisos.
+ */
+export function useVisiblePoll(
+  reload: () => void | Promise<void>,
+  intervalMs = 20_000,
+  enabled = true,
+) {
+  useEffect(() => {
+    if (!enabled || intervalMs <= 0) {
+      return;
+    }
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    function stop() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function tick() {
+      if (document.visibilityState === "visible") {
+        void reload();
+      }
+    }
+
+    function start() {
+      stop();
+      if (document.visibilityState === "visible") {
+        timer = setInterval(tick, intervalMs);
+      }
+    }
+
+    function onVisibility() {
+      if (document.visibilityState === "visible") {
+        void reload();
+        start();
+      } else {
+        stop();
+      }
+    }
+
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [reload, intervalMs, enabled]);
+}

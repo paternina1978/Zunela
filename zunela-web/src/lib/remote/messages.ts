@@ -13,6 +13,11 @@ export type RemotePrivateMessage = {
   at: string;
 };
 
+export type RemoteThreadResult = {
+  messages: RemotePrivateMessage[];
+  error: string | null;
+};
+
 type MessageRow = {
   id: string;
   sender_id: string;
@@ -21,16 +26,30 @@ type MessageRow = {
   created_at: string;
 };
 
-export async function fetchRemoteThread(personId: string): Promise<RemotePrivateMessage[]> {
+function mapRemoteMessageError(raw: string) {
+  const text = raw.toLowerCase();
+  if (text.includes("jwt") || text.includes("session") || text.includes("not authenticated")) {
+    return "La sesión remota expiró. Vuelve a ingresar.";
+  }
+  if (text.includes("row-level security") || text.includes("rls") || text.includes("policy")) {
+    return "No se pudo leer el chat (permisos). Confirma la conexión aceptada y la migración 019 en Supabase.";
+  }
+  if (text.includes("failed to fetch") || text.includes("network")) {
+    return "Sin red con el servidor. Revisa la conexión e inténtalo de nuevo.";
+  }
+  return "No se pudo cargar el chat. Inténtalo de nuevo en unos segundos.";
+}
+
+export async function fetchRemoteThread(personId: string): Promise<RemoteThreadResult> {
   const client = getSupabaseBrowserClient();
   if (!client || !remoteIdentityAvailable() || !isRemotePersonId(personId)) {
-    return [];
+    return { messages: [], error: null };
   }
   const {
     data: { user },
   } = await client.auth.getUser();
   if (!user) {
-    return [];
+    return { messages: [], error: "No hay sesión remota para leer el chat." };
   }
 
   const { data, error } = await client
@@ -41,16 +60,19 @@ export async function fetchRemoteThread(personId: string): Promise<RemotePrivate
     )
     .order("created_at", { ascending: true });
 
-  if (error || !data) {
-    return [];
+  if (error) {
+    return { messages: [], error: mapRemoteMessageError(error.message) };
   }
 
-  return (data as MessageRow[]).map((row) => ({
-    id: row.id,
-    from: row.sender_id === user.id ? ("me" as const) : ("them" as const),
-    body: row.body,
-    at: row.created_at,
-  }));
+  return {
+    messages: ((data ?? []) as MessageRow[]).map((row) => ({
+      id: row.id,
+      from: row.sender_id === user.id ? ("me" as const) : ("them" as const),
+      body: row.body,
+      at: row.created_at,
+    })),
+    error: null,
+  };
 }
 
 export async function sendRemotePrivateMessage(
@@ -82,7 +104,17 @@ export async function sendRemotePrivateMessage(
     recipient_id: personId,
     body: body.trim(),
   });
-  return error ? error.message : null;
+  if (!error) {
+    return null;
+  }
+  const text = error.message.toLowerCase();
+  if (text.includes("row-level security") || text.includes("policy")) {
+    return "No se pudo enviar (permisos). Confirma que la conexión está aceptada y la migración 019 en Supabase.";
+  }
+  if (text.includes("failed to fetch") || text.includes("network")) {
+    return "Sin red con el servidor. El mensaje no se envió.";
+  }
+  return error.message;
 }
 
 /** Mensajes enviados por mí hoy (UTC local del navegador vía ISO day start). */

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRefreshOnFocus, useRefreshOnRemoteSession } from "@/hooks/useOnline";
+import { useRefreshOnFocus, useRefreshOnRemoteSession, useVisiblePoll } from "@/hooks/useOnline";
 import {
   markNoticesSeenAsync,
   noticeKindLabel,
@@ -60,6 +60,7 @@ export function NoticeTray() {
 
   useRefreshOnRemoteSession(reload);
   useRefreshOnFocus(reload);
+  useVisiblePoll(reload, 20_000);
 
   useEffect(() => {
     if (!open) {

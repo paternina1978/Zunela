@@ -31,7 +31,7 @@ Las migraciones `001`–`019` se aplican solas al arrancar. Studio: `http://127.
 
 ## 1. Aplicar SQL
 
-**Preferido (proyecto nuevo):** SQL Editor → pegar y ejecutar [`apply-all.sql`](./apply-all.sql) (concatena `001`–`019`).
+**Preferido (proyecto nuevo):** SQL Editor → pegar y ejecutar [`apply-all.sql`](./apply-all.sql) (concatena `001`–`020`).
 
 **Proyecto cloud ya con 001–018:** ejecutar en orden:
 - [`migrations/019_private_messages_accepted.sql`](./migrations/019_private_messages_accepted.sql)

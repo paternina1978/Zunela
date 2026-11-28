@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageHeader } from "@/components/messages/MessageInbox";
 import {
   offlineWriteMessage,
   useOnline,
   useRefreshOnFocus,
   useRefreshOnRemoteSession,
+  useVisiblePoll,
 } from "@/hooks/useOnline";
 import { readActivePlan } from "@/lib/account";
 import { blockedAttachment, readDailyMessageLimit } from "@/lib/admin";
@@ -27,6 +28,7 @@ import {
   isChatOpen,
   outboundTodayCount,
   readPrivateReports,
+  readRemoteThreadError,
   readThreadAsync,
   refreshRemoteMessageState,
   reportPrivateMessageAsync,
@@ -59,10 +61,14 @@ export function MessageThread({ id }: MessageThreadProps) {
   const [premium, setPremium] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [syncedAt, setSyncedAt] = useState<Date | null>(null);
   const [limit, setLimit] = useState(20);
   const [remaining, setRemaining] = useState(20);
   const [authorName, setAuthorName] = useState("Tú");
   const [blocked, setBlocked] = useState(false);
+  const bottomRef = useRef<HTMLLIElement>(null);
+  const prevCountRef = useRef(0);
 
   const reload = useCallback(async () => {
     await refreshRemoteMatchCache();
@@ -84,7 +90,10 @@ export function MessageThread({ id }: MessageThreadProps) {
       setName("");
       setDetail("");
     }
-    setMessages(allowed ? await readThreadAsync(id) : []);
+    const thread = allowed ? await readThreadAsync(id) : [];
+    setMessages(thread);
+    setLoadError(allowed ? readRemoteThreadError() ?? "" : "");
+    setSyncedAt(new Date());
     setReports(readPrivateReports());
     setRemoteContact(isRemotePersonId(id));
     await refreshRemoteContactState(id);
@@ -109,6 +118,14 @@ export function MessageThread({ id }: MessageThreadProps) {
 
   useRefreshOnRemoteSession(reload);
   useRefreshOnFocus(reload);
+  useVisiblePoll(reload, 15_000);
+
+  useEffect(() => {
+    if (messages.length > prevCountRef.current) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+    prevCountRef.current = messages.length;
+  }, [messages.length]);
 
   async function send() {
     if (!online) {
@@ -219,39 +236,58 @@ export function MessageThread({ id }: MessageThreadProps) {
       {open ? (
         <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.7fr)]">
           <section className="rounded-[28px] border border-gold/35 bg-card/95 p-6 shadow-[0_24px_60px_rgba(7,21,31,0.1)]">
-            <ul className="space-y-3">
-              {messages.length === 0 ? (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted">
+                {syncedAt
+                  ? `Actualizado ${syncedAt.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })} · se revisa solo`
+                  : "Cargando…"}
+              </p>
+              <button
+                type="button"
+                onClick={() => void reload()}
+                className="text-xs font-semibold text-teal hover:text-teal-deep"
+              >
+                Actualizar ahora
+              </button>
+            </div>
+            {loadError ? (
+              <p className="mb-3 rounded-2xl border border-danger/35 bg-[#fdf2f0] px-4 py-3 text-sm text-danger" role="alert">
+                {loadError}
+              </p>
+            ) : null}
+            <ul className="max-h-[50vh] space-y-3 overflow-y-auto overscroll-contain sm:max-h-[60vh]">
+              {messages.length === 0 && !loadError ? (
                 <li className="rounded-2xl bg-cream-deep px-4 py-3 text-sm text-muted">
                   Escribe el primer mensaje. El contacto sigue oculto.
                 </li>
-              ) : (
-                messages.map((message) => {
-                  const reported = reports.includes(`${id}:${message.id}`);
-                  return (
-                    <li
-                      key={message.id}
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 ${
-                        message.from === "me" ? "ml-auto bg-teal text-white" : "bg-cream-deep text-ink"
+              ) : null}
+              {messages.map((message) => {
+                const reported = reports.includes(`${id}:${message.id}`);
+                return (
+                  <li
+                    key={message.id}
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 ${
+                      message.from === "me" ? "ml-auto bg-teal text-white" : "bg-cream-deep text-ink"
+                    }`}
+                  >
+                    <p className="text-xs font-semibold">
+                      {message.from === "me" ? authorName : name}
+                    </p>
+                    <p className="mt-1 text-sm leading-6">{message.body}</p>
+                    <button
+                      type="button"
+                      onClick={() => report(message.id)}
+                      disabled={reported}
+                      className={`mt-2 text-xs font-semibold ${
+                        message.from === "me" ? "text-cream disabled:text-cream/70" : "text-teal disabled:text-muted"
                       }`}
                     >
-                      <p className="text-xs font-semibold">
-                        {message.from === "me" ? authorName : name}
-                      </p>
-                      <p className="mt-1 text-sm leading-6">{message.body}</p>
-                      <button
-                        type="button"
-                        onClick={() => report(message.id)}
-                        disabled={reported}
-                        className={`mt-2 text-xs font-semibold ${
-                          message.from === "me" ? "text-cream disabled:text-cream/70" : "text-teal disabled:text-muted"
-                        }`}
-                      >
-                        {reported ? "Reporte enviado" : "Reportar"}
-                      </button>
-                    </li>
-                  );
-                })
-              )}
+                      {reported ? "Reporte enviado" : "Reportar"}
+                    </button>
+                  </li>
+                );
+              })}
+              <li ref={bottomRef} className="h-0 list-none" aria-hidden />
             </ul>
 
             <label className="mt-6 block text-sm font-semibold text-navy" htmlFor="private-message">

@@ -8,6 +8,7 @@ import {
   useOnline,
   useRefreshOnFocus,
   useRefreshOnRemoteSession,
+  useVisiblePoll,
 } from "@/hooks/useOnline";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { EMPTY_AFFINITY, readAffinity } from "@/lib/affinity";
@@ -129,6 +130,7 @@ export function MatchBoard() {
 
   useRefreshOnRemoteSession(reload);
   useRefreshOnFocus(reload);
+  useVisiblePoll(reload, 20_000);
 
   async function accept(personId: string) {
     if (!guardWrite()) {
@@ -214,6 +216,7 @@ export function MatchBoard() {
         <p className="text-[11px] font-semibold tracking-[0.22em] text-gold uppercase">Conexiones</p>
         <h1 className="mt-2 font-display text-3xl text-navy sm:text-4xl">Mis conexiones</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+          Esta pantalla se actualiza sola mientras la pestaña esté abierta.{" "}
           La conexión queda activa cuando las dos personas aceptan. Una solicitud
           pendiente expira a los {expiryDays} días. Si la rechazas, no se reactiva sola.
           Bloquear saca a la persona de Descubrir y cierra el chat. La conexión no muestra

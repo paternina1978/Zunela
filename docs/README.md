@@ -16,6 +16,6 @@ Tras el MVP en navegador (`zunela-web`), estos documentos cumplen §15.2, §15.5
 **Estado del código:** piloto técnico + §2b/§6b OK en Docker local — migraciones `001`–`018`, Auth callback para correo, demo local intacta.
 
 **Hito activo:** [piloto-50-100.md](./piloto-50-100.md) — proyecto Supabase **Zunela** + Railway (`zunela-web`).  
-Local: [`supabase/README.md`](../supabase/README.md) · SQL [`supabase/apply-all.sql`](../supabase/apply-all.sql).
+Local: [`supabase/README.md`](../supabase/README.md) · SQL [`supabase/apply-all.sql`](../supabase/apply-all.sql) (`001`–`020`).
 
 **Fuera del piloto:** pagos, IA en producción.

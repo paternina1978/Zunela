@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { JourneySteps } from "@/components/journey/JourneySteps";
 import { useCallback, useEffect, useState } from "react";
-import { useRefreshOnFocus, useRefreshOnRemoteSession } from "@/hooks/useOnline";
+import { useRefreshOnFocus, useRefreshOnRemoteSession, useVisiblePoll } from "@/hooks/useOnline";
 import { readActivePlan } from "@/lib/account";
 import { readDailyMessageLimit } from "@/lib/admin";
 import { findCatalogEntry, isPublicField } from "@/lib/discover";
@@ -73,6 +73,7 @@ export function MessageInbox() {
 
   useRefreshOnRemoteSession(load);
   useRefreshOnFocus(load);
+  useVisiblePoll(load, 20_000);
 
   if (!ready) {
     return <div className="h-80" />;
@@ -87,7 +88,7 @@ export function MessageInbox() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
           Solo aparecen las conexiones aceptadas por las dos personas. Hoy te
           quedan {remaining} de {limit} mensajes en el plan {planLabel} (privado y
-          comunidad).
+          comunidad). La bandeja se actualiza sola mientras esta pestaña esté abierta.
         </p>
       </div>
 

@@ -103,13 +103,14 @@ Authentication → URL Configuration:
 ## 4. Criterios antes de ampliar a 50+
 
 - [x] SQL `001`–`018` en cloud Zunela
+- [ ] SQL `019` + `020` en cloud (chat accepted + `list_discover_profiles`) — ver `supabase/README.md`
 - [x] Repo en GitHub (`paternina1978/Zunela`)
 - [x] Railway online: `https://zunela-production.up.railway.app` (Dockerfile)
 - [x] Auth redirects con `https://` (Site URL + `/auth/callback`)
 - [x] Primer admin cloud (bootstrap) + flujo multi-cuenta listo
 - [x] IA apagada / fail-closed (APIs y stubs)
 - [x] Docker build pasa `NEXT_PUBLIC_*` (Persistencia = Supabase en Mi cuenta)
-- [ ] Recorrer [piloto-produccion-2cuentas.md](./piloto-produccion-2cuentas.md) con 2 cuentas reales (interés → match → chat + comunidad)
+- [x] Recorrer [piloto-produccion-2cuentas.md](./piloto-produccion-2cuentas.md) con 2 cuentas reales (interés → match → chat; comunidad pendiente de marcar)
 - [ ] Google OAuth (pausado: requiere tarjeta en Google Cloud)
 
 ## 5. Fuera de alcance
