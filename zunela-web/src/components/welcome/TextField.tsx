@@ -41,7 +41,7 @@ export function TextField({
         </span>
       ) : null}
       {error ? (
-        <span id={`${id}-error`} className="mt-1.5 block text-xs text-danger">
+        <span id={`${id}-error`} className="mt-1.5 block text-sm font-medium text-danger" role="alert">
           {error}
         </span>
       ) : null}

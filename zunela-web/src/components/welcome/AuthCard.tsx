@@ -17,9 +17,11 @@ import {
 } from "@/lib/remote/identity";
 import { saveSession } from "@/lib/session";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { focusFirstInvalid, FormIssuesBanner } from "@/components/ui/FormIssuesBanner";
 import { LegalDialog, type LegalTopic } from "@/components/welcome/LegalDialog";
 import { TextField } from "@/components/welcome/TextField";
 import { offlineWriteMessage, useOnline } from "@/hooks/useOnline";
+import { collectFormIssues } from "@/lib/form-issues";
 
 type AuthMode = "login" | "register" | "recover";
 type AuthSuccess = "login" | "register" | "recover" | "confirm-email" | null;
@@ -47,6 +49,7 @@ export function AuthCard() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitIssues, setSubmitIssues] = useState<string[]>([]);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState<AuthSuccess>(null);
@@ -81,52 +84,66 @@ export function AuthCard() {
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
+    setSubmitIssues([]);
   }
 
   function validate() {
     const next: FieldErrors = {};
 
     if (mode === "register" && !isValidVisibleName(form.visibleName)) {
-      next.visibleName = "Escribe un nombre visible de al menos 2 caracteres.";
+      next.visibleName = "Falta el nombre visible (mínimo 2 caracteres).";
     }
 
     if (!isValidEmail(form.email)) {
-      next.email = "Ingresa un correo válido.";
+      next.email = "Falta un correo válido.";
     }
 
     if (mode === "recover" && remote) {
       setErrors(next);
-      return Object.keys(next).length === 0;
+      return next;
     }
 
     if (mode !== "recover" && !isValidPassword(form.password)) {
-      next.password = "La contraseña debe tener al menos 8 caracteres.";
+      next.password = "Falta la contraseña (mínimo 8 caracteres).";
     }
 
     if (mode === "recover") {
       if (!form.recoveryCode.trim()) {
-        next.recoveryCode = "Escribe el código de Mi cuenta.";
+        next.recoveryCode = "Falta el código de recuperación de Mi cuenta.";
       }
       if (!isValidPassword(form.password)) {
-        next.password = "La contraseña debe tener al menos 8 caracteres.";
+        next.password = "Falta la contraseña nueva (mínimo 8 caracteres).";
       }
     }
 
     if ((mode === "register" || mode === "recover") && form.password !== form.confirmPassword) {
-      next.confirmPassword = "Las contraseñas no coinciden.";
+      next.confirmPassword = "Falta confirmar: las contraseñas no coinciden.";
     }
 
     if (mode === "register" && !form.consent) {
-      next.consent = "Necesitas aceptar las políticas para crear la cuenta.";
+      next.consent = "Falta aceptar términos y privacidad.";
     }
 
     setErrors(next);
-    return Object.keys(next).length === 0;
+    return next;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!validate()) {
+    const nextErrors = validate();
+    const issues = collectFormIssues(nextErrors);
+    setSubmitIssues(issues);
+    if (issues.length > 0) {
+      focusFirstInvalid(
+        [
+          nextErrors.visibleName ? "visible-name" : "",
+          nextErrors.email ? "email" : "",
+          nextErrors.recoveryCode ? "recovery-code" : "",
+          nextErrors.password ? "password" : "",
+          nextErrors.confirmPassword ? "confirm-password" : "",
+          nextErrors.consent ? "auth-consent" : "",
+        ].filter(Boolean),
+      );
       return;
     }
     if (!online) {
@@ -233,6 +250,7 @@ export function AuthCard() {
     setSuccess(null);
     setFormError("");
     setErrors({});
+    setSubmitIssues([]);
     setShowPassword(false);
     if (nextMode === "register") {
       setForm((current) => ({ ...current, consent: false, confirmPassword: "" }));
@@ -354,7 +372,7 @@ export function AuthCard() {
               ) : null}
 
               {mode === "register" ? (
-                <div>
+                <div id="auth-consent" tabIndex={-1} className="scroll-mt-24 outline-none">
                   <label className="flex items-start gap-3 text-sm leading-6 text-muted">
                     <input
                       type="checkbox"
@@ -375,11 +393,14 @@ export function AuthCard() {
                     </span>
                   </label>
                   {errors.consent ? (
-                    <p className="mt-1.5 text-xs text-danger">{errors.consent}</p>
+                    <p className="mt-1.5 text-sm font-medium text-danger" role="alert">
+                      {errors.consent}
+                    </p>
                   ) : null}
                 </div>
               ) : null}
 
+              <FormIssuesBanner issues={submitIssues} />
               {formError ? <p className="text-sm text-danger">{formError}</p> : null}
               {!online ? <p className="text-sm leading-6 text-muted">{offlineWriteMessage()}</p> : null}
               {mode === "recover" && !remote ? (

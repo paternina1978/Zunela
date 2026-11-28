@@ -198,7 +198,7 @@ export function SuggestionCombobox({
       ) : null}
 
       {error ? (
-        <p className="mt-1.5 text-xs text-danger" id={`${fieldId}-error`}>
+        <p className="mt-1.5 text-sm font-medium text-danger" id={`${fieldId}-error`} role="alert">
           {error}
         </p>
       ) : null}

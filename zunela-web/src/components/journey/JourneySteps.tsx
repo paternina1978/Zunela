@@ -42,8 +42,8 @@ export function JourneySteps({ current }: JourneyStepsProps) {
   const steps = showAdmin || current === "admin" ? [...BASE_STEPS, ADMIN_STEP] : [...BASE_STEPS];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <ol className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide uppercase">
+    <div className="sticky top-0 z-30 -mx-6 mb-1 flex flex-wrap items-center justify-between gap-3 border-b border-line/60 bg-cream/95 px-6 py-3 backdrop-blur-sm sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+      <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs font-semibold tracking-wide uppercase">
         {steps.map((step, index) => (
           <li key={step.id} className="flex items-center gap-2">
             {index > 0 ? (

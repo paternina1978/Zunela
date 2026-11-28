@@ -30,6 +30,8 @@ import { readSession } from "@/lib/session";
 import { CityPicker } from "@/components/profile/CityPicker";
 import { ProfessionPicker } from "@/components/profile/ProfessionPicker";
 import { ProfilePreview } from "@/components/profile/ProfilePreview";
+import { focusFirstInvalid, FormIssuesBanner } from "@/components/ui/FormIssuesBanner";
+import { collectFormIssues } from "@/lib/form-issues";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_PRESENTATION = 280;
@@ -48,6 +50,7 @@ export function ProfileSetup() {
   const [email, setEmail] = useState("");
   const [knowledgeDraft, setKnowledgeDraft] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitIssues, setSubmitIssues] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [offlineError, setOfflineError] = useState("");
@@ -93,6 +96,7 @@ export function ProfileSetup() {
   function update(partial: Partial<ProfileDraft>) {
     setProfile((current) => ({ ...current, ...partial }));
     setErrors({});
+    setSubmitIssues([]);
   }
 
   function setVisibility(field: keyof ProfileDraft["visibility"], value: FieldVisibility) {
@@ -144,19 +148,19 @@ export function ProfileSetup() {
   function validate() {
     const next: FieldErrors = {};
     if (!isValidVisibleName(profile.visibleName)) {
-      next.visibleName = "Escribe un nombre visible de al menos 2 caracteres.";
+      next.visibleName = "Falta el nombre visible (mínimo 2 caracteres).";
     }
     if (!profile.country.trim()) {
-      next.country = "Indica el país.";
+      next.country = "Falta elegir el país.";
     }
     if (profile.city.trim().length < 2) {
-      next.city = "Indica tu ciudad.";
+      next.city = "Falta la ciudad (elige de la lista o pulsa Agregar).";
     }
     if (profile.profession.trim().length < 2) {
-      next.profession = "Indica tu profesión o actividad.";
+      next.profession = "Falta la profesión o actividad (elige o pulsa Agregar).";
     }
     setErrors(next);
-    return Object.keys(next).length === 0;
+    return next;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -166,7 +170,16 @@ export function ProfileSetup() {
       return;
     }
     setOfflineError("");
-    if (!validate()) {
+    const nextErrors = validate();
+    const issues = collectFormIssues(nextErrors);
+    setSubmitIssues(issues);
+    if (issues.length > 0) {
+      focusFirstInvalid([
+        nextErrors.visibleName ? "profile-name" : "",
+        nextErrors.country ? "profile-country" : "",
+        nextErrors.city ? "profile-city" : "",
+        nextErrors.profession ? "profile-profession" : "",
+      ].filter(Boolean));
       return;
     }
 
@@ -323,8 +336,13 @@ export function ProfileSetup() {
               <select
                 id="profile-country"
                 value={profile.country}
+                aria-invalid={Boolean(errors.country)}
                 onChange={(event) => update({ country: event.target.value })}
-                className="h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink outline-none focus:border-teal focus:shadow-[0_0_0_3px_rgba(10,111,108,0.14)]"
+                className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-ink outline-none ${
+                  errors.country
+                    ? "border-danger focus:border-danger focus:shadow-[0_0_0_3px_rgba(155,59,50,0.12)]"
+                    : "border-line focus:border-teal focus:shadow-[0_0_0_3px_rgba(10,111,108,0.14)]"
+                }`}
               >
                 {COUNTRY_OPTIONS.map((country) => (
                   <option key={country} value={country}>
@@ -332,7 +350,11 @@ export function ProfileSetup() {
                   </option>
                 ))}
               </select>
-              {errors.country ? <p className="mt-1 text-xs text-danger">{errors.country}</p> : null}
+              {errors.country ? (
+                <p className="mt-1.5 text-sm font-medium text-danger" role="alert">
+                  {errors.country}
+                </p>
+              ) : null}
             </div>
 
             <CityPicker
@@ -468,14 +490,17 @@ export function ProfileSetup() {
             </div>
           </fieldset>
 
-          <button
-            type="submit"
-            disabled={saving || !online}
-            className="mt-6 h-12 w-full rounded-xl bg-teal text-sm font-semibold text-white hover:bg-teal-deep disabled:cursor-wait disabled:opacity-70"
-          >
-            {saving ? "Guardando…" : "Guardar y continuar"}
-          </button>
-          {offlineError ? <p className="mt-2 text-sm text-danger">{offlineError}</p> : null}
+          <div className="mt-6 space-y-3">
+            <FormIssuesBanner issues={submitIssues} />
+            <button
+              type="submit"
+              disabled={saving || !online}
+              className="h-12 w-full rounded-xl bg-teal text-sm font-semibold text-white hover:bg-teal-deep disabled:cursor-wait disabled:opacity-70"
+            >
+              {saving ? "Guardando…" : "Guardar y continuar"}
+            </button>
+            {offlineError ? <p className="text-sm text-danger">{offlineError}</p> : null}
+          </div>
         </form>
 
         <div className="lg:sticky lg:top-6">

@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { JourneySteps } from "@/components/journey/JourneySteps";
+import { focusFirstInvalid, FormIssuesBanner } from "@/components/ui/FormIssuesBanner";
 import { offlineWriteMessage, useOnline } from "@/hooks/useOnline";
+import { collectFormIssues } from "@/lib/form-issues";
 import {
   AVAILABILITY_OPTIONS,
   EMPTY_AFFINITY,
@@ -41,6 +43,7 @@ export function InterestsSetup() {
   const [city, setCity] = useState("");
   const [query, setQuery] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitIssues, setSubmitIssues] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [offlineError, setOfflineError] = useState("");
@@ -82,6 +85,7 @@ export function InterestsSetup() {
   const foldedQuery = foldText(query);
 
   function toggle(list: keyof Pick<AffinityDraft, "interests" | "goals" | "offers" | "availability">, value: string) {
+    setSubmitIssues([]);
     setDraft((current) => {
       const selected = current[list];
       const next = selected.some((item) => foldText(item) === foldText(value))
@@ -109,13 +113,13 @@ export function InterestsSetup() {
   function validate() {
     const next: FieldErrors = {};
     if (draft.interests.length === 0) {
-      next.interests = "Elige al menos un interés.";
+      next.interests = "Falta elegir al menos un interés.";
     }
     if (draft.goals.length === 0) {
-      next.goals = "Elige al menos un objetivo.";
+      next.goals = "Falta elegir al menos un objetivo (qué buscas).";
     }
     setErrors(next);
-    return Object.keys(next).length === 0;
+    return next;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -125,7 +129,14 @@ export function InterestsSetup() {
       return;
     }
     setOfflineError("");
-    if (!validate()) {
+    const nextErrors = validate();
+    const issues = collectFormIssues(nextErrors);
+    setSubmitIssues(issues);
+    if (issues.length > 0) {
+      focusFirstInvalid([
+        nextErrors.interests ? "affinity-interests" : "",
+        nextErrors.goals ? "affinity-goals" : "",
+      ].filter(Boolean));
       return;
     }
 
@@ -195,6 +206,7 @@ export function InterestsSetup() {
           </label>
 
           <ChoiceSection
+            id="affinity-interests"
             title="Intereses"
             hint="Puedes elegir varios."
             error={errors.interests}
@@ -212,6 +224,7 @@ export function InterestsSetup() {
           />
 
           <ChoiceSection
+            id="affinity-goals"
             title="Busco"
             hint="El objetivo con el que quieres conectar."
             error={errors.goals}
@@ -223,6 +236,7 @@ export function InterestsSetup() {
           />
 
           <ChoiceSection
+            id="affinity-offers"
             title="Ofrezco"
             hint="Habilidades o apoyo que puedes aportar. Es opcional."
             selected={draft.offers}
@@ -283,14 +297,17 @@ export function InterestsSetup() {
             </div>
           </fieldset>
 
-          <button
-            type="submit"
-            disabled={saving || !online}
-            className="mt-8 h-12 w-full rounded-xl bg-teal text-sm font-semibold text-white hover:bg-teal-deep disabled:cursor-wait disabled:opacity-70"
-          >
-            {saving ? "Guardando…" : "Guardar y continuar"}
-          </button>
-          {offlineError ? <p className="mt-2 text-sm text-danger">{offlineError}</p> : null}
+          <div className="mt-8 space-y-3">
+            <FormIssuesBanner issues={submitIssues} />
+            <button
+              type="submit"
+              disabled={saving || !online}
+              className="h-12 w-full rounded-xl bg-teal text-sm font-semibold text-white hover:bg-teal-deep disabled:cursor-wait disabled:opacity-70"
+            >
+              {saving ? "Guardando…" : "Guardar y continuar"}
+            </button>
+            {offlineError ? <p className="text-sm text-danger">{offlineError}</p> : null}
+          </div>
         </div>
 
         <aside className="rounded-[28px] border border-gold/35 bg-card/95 p-6 shadow-[0_24px_60px_rgba(7,21,31,0.1)] lg:sticky lg:top-6">
@@ -328,6 +345,7 @@ export function InterestsSetup() {
 }
 
 function ChoiceSection({
+  id,
   title,
   hint,
   error,
@@ -338,6 +356,7 @@ function ChoiceSection({
   onToggle,
   onAdd,
 }: {
+  id?: string;
   title: string;
   hint: string;
   error?: string;
@@ -360,10 +379,20 @@ function ChoiceSection({
   const catalogSelected = selected.filter((item) => !customSelected.includes(item));
 
   return (
-    <section className="mt-8">
+    <section
+      id={id}
+      tabIndex={-1}
+      className={`mt-8 scroll-mt-24 rounded-2xl outline-none ${
+        error ? "border border-danger/35 bg-[#fdf2f0] p-3 sm:p-4" : ""
+      }`}
+    >
       <h2 className="text-sm font-semibold text-navy">{title}</h2>
       <p className="mt-1 text-xs leading-5 text-muted">{hint}</p>
-      {error ? <p className="mt-1 text-xs text-danger">{error}</p> : null}
+      {error ? (
+        <p className="mt-2 rounded-lg bg-white/80 px-3 py-2 text-sm font-medium text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       {groups ? (
         <div className="mt-3 space-y-4">

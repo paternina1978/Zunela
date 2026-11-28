@@ -20,6 +20,7 @@ import {
 import { attemptA03 } from "@/lib/ai-structured";
 import { OPPORTUNITY_CATEGORIES, publishOwnOpportunityAsync } from "@/lib/own-opportunities";
 import { CityPicker } from "@/components/profile/CityPicker";
+import { FormIssuesBanner } from "@/components/ui/FormIssuesBanner";
 import { readProfile, rememberCustomCity } from "@/lib/profile";
 
 export function OpportunityCopilot() {
@@ -284,13 +285,9 @@ export function OpportunityCopilot() {
             </pre>
           ) : null}
           {reviewed && errors.length > 0 ? (
-            <ul className="mt-4 space-y-2">
-              {errors.map((error) => (
-                <li key={error} className="rounded-2xl bg-cream-deep px-4 py-3 text-sm text-danger">
-                  {error}
-                </li>
-              ))}
-            </ul>
+            <div className="mt-4">
+              <FormIssuesBanner issues={errors} />
+            </div>
           ) : null}
           {clean ? (
             <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-navy">
