@@ -93,6 +93,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
   const [requested, setRequested] = useState(false);
   const [inviteId, setInviteId] = useState("");
   const [inviteError, setInviteError] = useState("");
+  const [reportFeedback, setReportFeedback] = useState("");
   const [ownCommunity, setOwnCommunity] = useState<OwnCommunity | null>(null);
   const [sessionRole, setSessionRole] = useState<"organizador" | "moderador" | "miembro" | null>(
     null,
@@ -297,11 +298,17 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
     }
     const key = `${entry.id}:${postId}`;
     if (reports.includes(key)) {
+      setReportFeedback("Esa publicación ya está reportada.");
       return;
     }
-    await recordCommunityReportAsync(entry.id, postId);
+    const reason = await recordCommunityReportAsync(entry.id, postId);
+    if (reason) {
+      setReportFeedback(reason);
+      return;
+    }
     await refreshRemoteReportState();
     setReports([...reports, key]);
+    setReportFeedback("Reporte enviado. Un moderador lo revisa a mano; no hay sanción automática.");
   }
 
   async function reportChatMessage(messageId: string) {
@@ -310,11 +317,17 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
     }
     const key = `chat:${entry.id}:${messageId}`;
     if (chatReports.includes(key)) {
+      setReportFeedback("Ese mensaje ya está reportado.");
       return;
     }
-    await recordCommunityChatReportAsync(entry.id, messageId);
+    const reason = await recordCommunityChatReportAsync(entry.id, messageId);
+    if (reason) {
+      setReportFeedback(reason);
+      return;
+    }
     await refreshRemoteReportState();
     setChatReports([...chatReports, key]);
+    setReportFeedback("Reporte enviado. Un moderador lo revisa a mano; no hay sanción automática.");
   }
 
   if (!ready) {
@@ -345,6 +358,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
           draftMessage={draftMessage}
           postError={postError}
           messageError={messageError}
+          reportFeedback={reportFeedback}
           dailyLimit={dailyLimit}
           dailyRemaining={dailyRemaining}
           online={online}
@@ -443,6 +457,7 @@ function SpaceView({
   draftMessage,
   postError,
   messageError,
+  reportFeedback,
   dailyLimit,
   dailyRemaining,
   online,
@@ -480,6 +495,7 @@ function SpaceView({
   draftMessage: string;
   postError: string;
   messageError: string;
+  reportFeedback: string;
   dailyLimit: number;
   dailyRemaining: number;
   online: boolean;
@@ -531,6 +547,18 @@ function SpaceView({
           {facts.memberCount} miembros
         </p>
         <p className="mt-6 text-base leading-7 text-ink">{entry.summary}</p>
+        {reportFeedback ? (
+          <p
+            className={`mt-4 rounded-2xl px-4 py-3 text-sm leading-6 ${
+              reportFeedback.startsWith("Reporte enviado")
+                ? "border border-teal/30 bg-cream-deep text-navy"
+                : "border border-danger/35 bg-[#fdf2f0] text-danger"
+            }`}
+            role="status"
+          >
+            {reportFeedback}
+          </p>
+        ) : null}
 
         <section className="mt-8">
           <h2 className="text-sm font-semibold text-navy">Acceso</h2>

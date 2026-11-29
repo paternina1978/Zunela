@@ -61,6 +61,7 @@ export function MessageThread({ id }: MessageThreadProps) {
   const [premium, setPremium] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+  const [reportNote, setReportNote] = useState("");
   const [loadError, setLoadError] = useState("");
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
   const [limit, setLimit] = useState(20);
@@ -143,9 +144,16 @@ export function MessageThread({ id }: MessageThreadProps) {
   }
 
   async function report(messageId: string) {
-    await reportPrivateMessageAsync(id, messageId);
+    const reason = await reportPrivateMessageAsync(id, messageId);
     await refreshRemoteReportState();
     setReports(readPrivateReports());
+    if (reason) {
+      setReportNote("");
+      setError(reason);
+      return;
+    }
+    setError("");
+    setReportNote("Reporte enviado. Un moderador lo revisa a mano; no hay sanción automática.");
   }
 
   async function askContact() {
@@ -303,6 +311,11 @@ export function MessageThread({ id }: MessageThreadProps) {
               className="mt-2 w-full rounded-xl border border-line bg-white px-3.5 py-3 text-sm text-ink outline-none placeholder:text-muted/70 focus:border-teal"
             />
             {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+            {reportNote ? (
+              <p className="mt-2 rounded-xl border border-teal/30 bg-cream-deep px-3 py-2 text-sm text-navy">
+                {reportNote}
+              </p>
+            ) : null}
             <p className="mt-2 text-xs leading-5 text-muted">
               Solo texto. Los adjuntos están cerrados en esta prueba.
             </p>

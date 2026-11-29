@@ -15,6 +15,7 @@ import {
   type CommunityInput,
 } from "@/lib/own-communities";
 import { CityPicker } from "@/components/profile/CityPicker";
+import { focusFirstInvalid, FormIssuesBanner } from "@/components/ui/FormIssuesBanner";
 import { readProfile, rememberCustomCity } from "@/lib/profile";
 
 export function PublishCommunity() {
@@ -38,6 +39,8 @@ export function PublishCommunity() {
   const [rule, setRule] = useState("");
   const [access, setAccess] = useState<CommunityInput["access"]>("publica");
   const [error, setError] = useState("");
+  const [issues, setIssues] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -61,22 +64,58 @@ export function PublishCommunity() {
   async function publish() {
     if (!online) {
       setError(offlineWriteMessage());
+      setIssues([]);
       return;
     }
-    const result = await publishOwnCommunityAsync({
-      title,
-      summary,
-      city,
-      modality,
-      interest,
-      rule,
-      access,
-    });
-    if (typeof result === "string") {
-      setError(result);
+    const nextIssues: string[] = [];
+    if (title.trim().length < 3) {
+      nextIssues.push("Falta un título (mínimo 3 caracteres).");
+    }
+    if (summary.trim().length < 10) {
+      nextIssues.push("Falta una descripción más clara (mínimo 10 caracteres).");
+    }
+    if (city.trim().length < 2) {
+      nextIssues.push("Falta la ciudad (elige de la lista o pulsa Agregar).");
+    }
+    if (rule.trim().length < 3) {
+      nextIssues.push("Falta al menos una regla de la comunidad.");
+    }
+    if (!premium && (access === "privada" || access === "invitacion")) {
+      nextIssues.push("Privada o por invitación requiere la prueba Premium en Cuenta.");
+    }
+    setIssues(nextIssues);
+    if (nextIssues.length > 0) {
+      setError("");
+      focusFirstInvalid(
+        [
+          title.trim().length < 3 ? "com-title" : "",
+          summary.trim().length < 10 ? "com-summary" : "",
+          city.trim().length < 2 ? "com-city" : "",
+          rule.trim().length < 3 ? "com-rule" : "",
+        ].filter(Boolean),
+      );
       return;
     }
-    router.push(`/descubrir/comunidades/${result.id}`);
+    setSaving(true);
+    setError("");
+    try {
+      const result = await publishOwnCommunityAsync({
+        title,
+        summary,
+        city,
+        modality,
+        interest,
+        rule,
+        access,
+      });
+      if (typeof result === "string") {
+        setError(result);
+        return;
+      }
+      router.push(`/descubrir/comunidades/${result.id}`);
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (!ready) {
@@ -98,8 +137,8 @@ export function PublishCommunity() {
             : `En Gratis: ${quota.remaining} de ${quota.limit} cupos públicos en ${quota.days} días. Llevas ${quota.used}. El período se renueva el ${formatQuotaReset(quota.resetsAt)}. Privadas y por invitación son Premium.`}
         </p>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Una llamada directa a la API no crea la comunidad ni cambia el cupo. Esta prueba no tiene
-          sesión en el servidor, así que ese intento se rechaza.
+          Tras crearla: publica un aviso, invita (si es por invitación) o espera que se unan. El
+          correo de la sesión no se publica.
         </p>
       </div>
 
@@ -212,15 +251,23 @@ export function PublishCommunity() {
             {formatQuotaReset(quota.resetsAt)}.
           </p>
         ) : null}
-        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-        <button
-          type="submit"
-          disabled={quotaFull || !online}
-          className="mt-6 h-12 w-full rounded-xl bg-teal text-sm font-semibold text-white hover:bg-teal-deep disabled:opacity-50"
-        >
-          Crear comunidad
-        </button>
-        {!online ? <p className="mt-2 text-sm text-muted">{offlineWriteMessage()}</p> : null}
+        <div className="mt-6 space-y-3">
+          <FormIssuesBanner issues={issues} />
+          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          <button
+            type="submit"
+            disabled={quotaFull || !online || saving}
+            className="h-12 w-full rounded-xl bg-teal text-sm font-semibold text-white hover:bg-teal-deep disabled:opacity-50"
+          >
+            {saving ? "Creando…" : "Crear comunidad"}
+          </button>
+          {!online ? <p className="text-sm text-muted">{offlineWriteMessage()}</p> : null}
+          {!premium ? (
+            <p className="text-xs leading-5 text-muted">
+              ¿Quieres privada o por invitación? Activa la prueba Premium en Cuenta.
+            </p>
+          ) : null}
+        </div>
       </form>
     </div>
   );

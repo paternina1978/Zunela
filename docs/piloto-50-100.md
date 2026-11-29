@@ -111,7 +111,8 @@ Authentication → URL Configuration:
 - [x] Primer admin cloud (bootstrap) + flujo multi-cuenta listo
 - [x] IA apagada / fail-closed (APIs y stubs)
 - [x] Docker build pasa `NEXT_PUBLIC_*` (Persistencia = Supabase en Mi cuenta)
-- [x] Recorrer [piloto-produccion-2cuentas.md](./piloto-produccion-2cuentas.md) con 2 cuentas reales (interés → match → chat; comunidad pendiente de marcar)
+- [x] Recorrer [piloto-produccion-2cuentas.md](./piloto-produccion-2cuentas.md) con 2 cuentas reales (interés → match → chat)
+- [ ] Cerrar comunidad + un reporte moderado con 2 cuentas (guion actualizado en el mismo doc)
 - [ ] Google OAuth (pausado: requiere tarjeta en Google Cloud)
 
 ## 5. Fuera de alcance
