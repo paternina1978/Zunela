@@ -34,9 +34,9 @@ No hay invitación por correo entre personas. Cada cuenta se registra sola; lueg
 
 ## Reportes (moderación humana)
 
-1. En Mensajes o chat de comunidad → **Reportar**.
-2. Con la cuenta admin/moderador → **Admin** → sección Reportes → **Marcar revisado**.
-3. No hay sanción automática.
+1. En Mensajes o chat de comunidad → **Reportar** (verás confirmación en pantalla).
+2. Con la cuenta admin/moderador → **Admin** → sección Reportes (se actualiza sola con la pestaña abierta) → **Marcar revisado**.
+3. Quien reportó recibe un aviso en Cuenta: revisión manual, sin sanción automática.
 
 ## Si algo falla
 

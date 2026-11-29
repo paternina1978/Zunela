@@ -8,6 +8,7 @@ import {
   useOnline,
   useRefreshOnFocus,
   useRefreshOnRemoteSession,
+  useVisiblePoll,
 } from "@/hooks/useOnline";
 import {
   readAdminParams,
@@ -162,6 +163,7 @@ export function DiscoverBoard() {
 
   useRefreshOnRemoteSession(load);
   useRefreshOnFocus(load);
+  useVisiblePoll(load, 25_000);
 
   const visible = useMemo(() => {
     const folded = foldText(query);

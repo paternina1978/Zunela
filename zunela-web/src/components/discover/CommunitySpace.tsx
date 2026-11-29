@@ -8,6 +8,7 @@ import {
   useOnline,
   useRefreshOnFocus,
   useRefreshOnRemoteSession,
+  useVisiblePoll,
 } from "@/hooks/useOnline";
 import { APPEAL_KINDS, submitAppealAsync, type AppealKind } from "@/lib/appeals";
 import { readActivePlan } from "@/lib/account";
@@ -101,6 +102,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
   const [manageError, setManageError] = useState("");
   const [dailyLimit, setDailyLimit] = useState(20);
   const [dailyRemaining, setDailyRemaining] = useState(20);
+  const [syncedAt, setSyncedAt] = useState<Date | null>(null);
 
   const reload = useCallback(async () => {
     const communityId = id;
@@ -159,6 +161,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
     setDailyLimit(limit);
     setDailyRemaining(Math.max(0, limit - outboundTodayCount(name)));
     setManageError("");
+    setSyncedAt(new Date());
     document.title = `${found.title} — ZUNELA`;
     setReady(true);
   }, [id]);
@@ -169,6 +172,7 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
 
   useRefreshOnRemoteSession(reload);
   useRefreshOnFocus(reload);
+  useVisiblePoll(reload, 15_000);
 
   async function toggleJoin() {
     if (!entry) {
@@ -359,6 +363,8 @@ export function CommunitySpace({ id }: CommunitySpaceProps) {
           postError={postError}
           messageError={messageError}
           reportFeedback={reportFeedback}
+          syncedAt={syncedAt}
+          onRefresh={() => void reload()}
           dailyLimit={dailyLimit}
           dailyRemaining={dailyRemaining}
           online={online}
@@ -458,6 +464,8 @@ function SpaceView({
   postError,
   messageError,
   reportFeedback,
+  syncedAt,
+  onRefresh,
   dailyLimit,
   dailyRemaining,
   online,
@@ -496,6 +504,8 @@ function SpaceView({
   postError: string;
   messageError: string;
   reportFeedback: string;
+  syncedAt: Date | null;
+  onRefresh: () => void;
   dailyLimit: number;
   dailyRemaining: number;
   online: boolean;
@@ -827,11 +837,24 @@ function SpaceView({
           <h2 className="font-display text-2xl text-navy">Chat</h2>
           {joined ? (
             <>
-              <p className="mt-2 text-sm leading-6 text-muted">
-                Moderado (RB-08). Correo, teléfono, enlaces y redes no se envían. Puedes reportar un
-                mensaje sin guardar su texto.
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm leading-6 text-muted">
+                  Moderado (RB-08). Sin correo, teléfono, enlaces ni redes.
+                </p>
+                <button
+                  type="button"
+                  onClick={onRefresh}
+                  className="text-xs font-semibold text-teal hover:text-teal-deep"
+                >
+                  Actualizar ahora
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-muted">
+                {syncedAt
+                  ? `Actualizado ${syncedAt.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })} · se revisa solo`
+                  : "Cargando…"}
               </p>
-              <ul className="mt-4 space-y-2">
+              <ul className="mt-4 max-h-[40vh] space-y-2 overflow-y-auto overscroll-contain">
                 {messages.length === 0 ? (
                   <li className="rounded-2xl bg-cream-deep px-4 py-3 text-sm text-muted">
                     Aún no escribes en este chat.

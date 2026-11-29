@@ -2,6 +2,7 @@ import { recordAudit, reviewReport } from "@/lib/admin";
 import { findCatalogEntry } from "@/lib/discover";
 import { findStoredCommunity } from "@/lib/own-communities";
 import { findStoredOpportunity } from "@/lib/own-opportunities";
+import { notifyOtherUserAsync } from "@/lib/notices";
 import { recordProductEvent } from "@/lib/product-events";
 import { peekRemotePerson } from "@/lib/remote/catalog";
 import { remoteIdentityAvailable } from "@/lib/remote/identity";
@@ -134,9 +135,17 @@ export async function reviewReportAsync(key: string, label: string) {
   if (remoteIdentityAvailable()) {
     const already = remoteReviewedKeys().includes(key);
     if (!already) {
-      const reason = await reviewRemoteReport(key, label);
-      if (reason) {
-        return reason;
+      const result = await reviewRemoteReport(key, label);
+      if (result.error) {
+        return result.error;
+      }
+      for (const reporterId of result.reporterIds) {
+        await notifyOtherUserAsync(
+          reporterId,
+          "cuenta",
+          "Revisamos tu reporte a mano. No hubo sanción automática.",
+          `report-reviewed-${key}`,
+        );
       }
     }
     saveReviewMeta(key, label);

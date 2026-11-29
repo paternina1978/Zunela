@@ -10,6 +10,7 @@ import {
   useOnline,
   useRefreshOnFocus,
   useRefreshOnRemoteSession,
+  useVisiblePoll,
 } from "@/hooks/useOnline";
 import { readActivePlan } from "@/lib/account";
 import { readAccess } from "@/lib/access";
@@ -258,6 +259,7 @@ export function AdminBoard() {
 
   useRefreshOnRemoteSession(reload);
   useRefreshOnFocus(reload);
+  useVisiblePoll(reload, 20_000);
 
   function guardWrite() {
     if (online) {
@@ -783,10 +785,11 @@ export function AdminBoard() {
           ) : null}
           {reports.length === 0 ? (
             <div className="mt-4 rounded-2xl border border-line bg-cream-deep px-4 py-4 text-sm leading-6 text-muted">
-              <p>No hay reportes pendientes.</p>
+              <p>No hay reportes pendientes. Esta cola se actualiza sola con la pestaña abierta.</p>
               <p className="mt-2">
                 Para probar el flujo: en un chat o comunidad pulsa <span className="font-semibold text-navy">Reportar</span>.
                 Aquí aparece sin el texto denunciado. Márcalo revisado a mano — no hay sanción automática (A08/A09).
+                Quien reportó recibe un aviso de cierre.
               </p>
             </div>
           ) : (

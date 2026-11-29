@@ -140,17 +140,23 @@ export async function createRemoteReport(
 export async function reviewRemoteReport(
   targetKey: string,
   label: string,
-): Promise<string | null> {
+): Promise<{ error: string | null; reporterIds: string[] }> {
   const client = getSupabaseBrowserClient();
   if (!client || !remoteIdentityAvailable()) {
-    return "El backend remoto no está configurado.";
+    return { error: "El backend remoto no está configurado.", reporterIds: [] };
   }
   const {
     data: { user },
   } = await client.auth.getUser();
   if (!user) {
-    return "No hay sesión remota.";
+    return { error: "No hay sesión remota.", reporterIds: [] };
   }
+
+  const pending = reportCache.filter(
+    (row) => row.target_key === targetKey && row.status === "pendiente",
+  );
+  const reporterIds = [...new Set(pending.map((row) => row.reporter_id))];
+
   const { error } = await client
     .from("reports")
     .update({
@@ -162,10 +168,10 @@ export async function reviewRemoteReport(
     .eq("target_key", targetKey)
     .eq("status", "pendiente");
   if (error) {
-    return error.message;
+    return { error: error.message, reporterIds: [] };
   }
   await fetchRemoteReports();
-  return null;
+  return { error: null, reporterIds };
 }
 
 export async function createRemoteAppeal(input: {
